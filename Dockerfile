@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+
+FROM node:22-alpine AS build
+WORKDIR /app
+
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY next.config.ts next-env.d.ts tsconfig.json postcss.config.mjs ./
+COPY src ./src
+COPY public ./public
+COPY scripts/build-offline.mjs ./scripts/build-offline.mjs
+
+# Next.js embeds this URL into the static sharing metadata at build time.
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:8080
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+RUN npm run build
+
+FROM nginx:stable-alpine AS runtime
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/out/ /usr/share/nginx/html/
+
+USER nginx
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/play/ || exit 1
+
+# This static setup doesn't need the image's root-only configuration scripts.
+ENTRYPOINT ["nginx"]
+CMD ["-g", "daemon off;"]

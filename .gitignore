@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+test-results/
+playwright-report/
+.taste-skill/
+.elasticAssist/
+.env
+.env.*
+!.env.example
+*.log
+backups/
+mimic-live-respaldo-*.json
