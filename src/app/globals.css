@@ -3296,6 +3296,11 @@ kbd {
 }
 
 /* Shared sound library and its dedicated management view. */
+.myinstants-attribution {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
 .sound-source-tabs {
   display: flex;
   flex-wrap: wrap;

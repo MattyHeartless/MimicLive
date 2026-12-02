@@ -25,6 +25,13 @@ export interface Sound {
   sourceType: "bundled" | "uploaded" | "shared";
   sourcePath?: string;
   audioBlob?: Blob;
+  external?: {
+    provider: "myinstants";
+    id: string;
+    sourceUrl: string;
+    permissionReference: string;
+    importedAt: number;
+  };
   purpose?: "sound" | "welcome" | "sfx";
   createdAt: number;
 }

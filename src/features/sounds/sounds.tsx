@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/shared";
 import type { Sound } from "@/types/domain";
 import { SharedBank } from "./shared-bank";
+import { MyinstantsExplorer } from "./myinstants-explorer";
 export function Sounds() {
   const data = useApp((s) => s.data)!;
   const commit = useApp((s) => s.commit);
@@ -23,7 +24,9 @@ export function Sounds() {
   const [upload, setUpload] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
-  const [source, setSource] = useState<"local" | "bank">("local");
+  const [source, setSource] = useState<"local" | "bank" | "myinstants">(
+    "local",
+  );
   const library = data.sounds.filter(
     (s) => !s.purpose || s.purpose === "sound",
   );
@@ -62,7 +65,17 @@ export function Sounds() {
             setSource("local");
           }}
         >
-          Mis sonidos
+          Mi biblioteca
+        </button>
+        <button
+          className={source === "myinstants" ? "btn" : "btn secondary"}
+          aria-pressed={source === "myinstants"}
+          onClick={() => {
+            audio.stop();
+            setSource("myinstants");
+          }}
+        >
+          Explorar Myinstants
         </button>
         <button
           className={source === "bank" ? "btn" : "btn secondary"}
@@ -75,7 +88,9 @@ export function Sounds() {
           Banco compartido
         </button>
       </div>
-      {source === "bank" ? (
+      {source === "myinstants" ? (
+        <MyinstantsExplorer />
+      ) : source === "bank" ? (
         <SharedBank />
       ) : (
         <>
@@ -114,9 +129,11 @@ export function Sounds() {
                   {formatTime(s.duration)} ·{" "}
                   {s.sourceType === "bundled"
                     ? "Incluido"
-                    : s.sourceType === "shared"
-                      ? "Del banco · guardado aquí"
-                      : "Local"}
+                    : s.external?.provider === "myinstants"
+                      ? "Myinstants · guardado aquí"
+                      : s.sourceType === "shared"
+                        ? "Del banco · guardado aquí"
+                        : "Local"}
                 </span>
                 <button
                   className="icon-btn"
@@ -279,6 +296,19 @@ function SoundForm({ sound, onClose }: { sound: Sound; onClose: () => void }) {
           />
         </label>
         <Player sound={sound} />
+        {sound.external && (
+          <p className="notice">
+            Guardado desde{" "}
+            <a
+              href={sound.external.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Myinstants
+            </a>
+            . Permiso: {sound.external.permissionReference}
+          </p>
+        )}
         <button className="btn">Guardar sonido</button>
       </form>
     </Modal>

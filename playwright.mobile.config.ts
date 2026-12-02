@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import config from "./playwright.config";
 export default defineConfig({
   ...config,
-  testMatch: "mobile-audio.spec.ts",
+  testMatch: ["mobile-audio.spec.ts", "myinstants.spec.ts"],
   testIgnore: [],
   projects: [
     {

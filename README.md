@@ -4,6 +4,20 @@ Concurso presencial de imitación de sonidos. Una persona dirige el show; el pú
 
 ## Ejecutar
 
+### Explorar Myinstants
+
+En **Sonidos → Explorar Myinstants** puedes buscar, consultar populares de México, recientes y mejores, escuchar una vista previa e incorporar individualmente los audios que tengas permiso de usar. **Mi biblioteca** conserva tus copias y cargas propias; **Banco compartido** sigue disponible como antes.
+
+Cada copia incluye el MP3, duración y procedencia en este navegador y en los respaldos. Los concursos usan el archivo local y funcionan sin Myinstants. No se publica automáticamente en el banco compartido ni ocupa su volumen `/data`.
+
+**Disponibilidad:** al revisar la instancia pública del repositorio, sus endpoints devolvieron una verificación HTML en lugar de JSON y no permitieron acceso CORS. En ese caso la aplicación muestra un aviso y mantiene tus sonidos disponibles. El responsable confirmó autorización de uso; se necesita además una API operativa compatible para explorar contenido real. No se evaden las protecciones del proveedor.
+
+En Coolify configura `NEXT_PUBLIC_MYINSTANTS_API_URL` como **variable de build** con la dirección HTTPS de una instancia autorizada y con CORS, y reconstruye la imagen. La predeterminada es `https://myinstants-api.page.gd/`. Si se revoca la autorización, usa `NEXT_PUBLIC_MYINSTANTS_ENABLED=false` y reconstruye. No pongas claves privadas en variables `NEXT_PUBLIC_*`.
+
+Consulta [contrato, condiciones revisadas, configuración y límites](docs/myinstants.md).
+
+### Desarrollo local
+
 Requiere Node.js 22 o posterior y npm.
 
 ```sh

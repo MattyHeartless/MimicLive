@@ -1,6 +1,7 @@
 import type { Snapshot, Sound, Stage } from "@/types/domain";
 import { validateSetup, transitions, ranking } from "@/features/contests/rules";
 import { games } from "@/features/tiebreakers/catalog";
+import { myinstantsUrl } from "@/features/sounds/myinstants-service";
 function blobData(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -84,6 +85,22 @@ export async function importBackup(file: File): Promise<Snapshot> {
       text(s.name) && time(s.duration) && s.duration > 0 && time(s.createdAt),
     );
     assert(s.category === undefined || typeof s.category === "string");
+    if (s.external !== undefined) {
+      const e = s.external;
+      assert(
+        e &&
+          e.provider === "myinstants" &&
+          text(e.id) &&
+          /^[\w-]+$/.test(e.id) &&
+          text(e.permissionReference) &&
+          time(e.importedAt),
+      );
+      assert(myinstantsUrl(e.sourceUrl).endsWith(`/instant/${e.id}/`));
+      assert(
+        s.sourceType === "uploaded" && s.sourcePath === undefined,
+        "El audio de Myinstants debe estar guardado dentro del respaldo.",
+      );
+    }
     assert(
       s.purpose === undefined ||
         ["sound", "welcome", "sfx"].includes(s.purpose),

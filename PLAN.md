@@ -3,6 +3,18 @@ Dirección: portada tipográfica cartoon, tinta #19251d, lima #e4ff58, naranja #
 
 # Plan de implementación
 
+## Integración Myinstants
+
+- [x] Revisar el repositorio de referencia y probar trending/search/recent/best: HTTP 200 con desafío HTML, sin JSON ni CORS. No se sortea la protección.
+- [x] Revisar condiciones del sitio y API: la incorporación a bancos existentes requiere autorización adicional; la licencia MIT del adaptador no licencia los audios.
+- [x] Servicio independiente con URL configurable, validación de respuestas, caché y límites. El responsable confirmó autorización escrita; conexión habilitada y opción de desactivarla si se revoca.
+- [x] Pestañas Mi biblioteca / Explorar Myinstants, búsqueda con espera breve, México, recientes, mejores, páginas y escucha previa. Banco compartido conservado.
+- [x] Importación individual autorizada a IndexedDB, identificación de duplicados y procedencia en respaldos; concursos sin dependencia externa.
+- [x] Pruebas de contrato con respuestas controladas, fallos, límites, respaldos; TypeScript, lint y build. 24 pruebas de dominio/integración y 9 del servidor aprobadas; banco compartido con 3 recorridos aprobados. Flujo completo MP3 y concurso offline aprobado en Chromium/Android emulado. WebKit Windows: exploración, páginas y rechazo seguro del MP3 incompatible; Safari real pendiente. Imagen Docker construida correctamente.
+- [x] Documentar configuración y bloqueo real de disponibilidad. El adaptador está habilitado tras la autorización del responsable, pero el recorrido real contra la instancia pública no está verificado ni disponible actualmente.
+
+Decisión: consultas directas del navegador a una API compatible con CORS, sin proxy ni scraper. Configuración de build por tratarse de exportación estática. No se cambia el servidor, la landing ni las reglas del juego. El banco compartido conserva su almacenamiento en volumen; las copias Myinstants son privadas y locales en IndexedDB.
+
 ## Corrección de audio móvil
 
 - [x] Inspeccionar la versión publicada: el servidor responde `206` a `Range: bytes=0-1`, pero el service worker devuelve `200` con todo el audio y conserva encabezados de compresión.

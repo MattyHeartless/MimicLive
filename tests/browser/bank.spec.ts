@@ -51,7 +51,7 @@ test("el banco se comparte entre dispositivos y sus copias quedan listas para co
       shared.getByRole("button", { name: "Agregado", exact: true }),
     ).toBeDisabled();
     await user
-      .getByRole("button", { name: "Mis sonidos", exact: true })
+      .getByRole("button", { name: "Mi biblioteca", exact: true })
       .click();
     await expect(
       user.locator(".sound-row").filter({ hasText: name }),
