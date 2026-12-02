@@ -196,3 +196,16 @@ Las pruebas de navegador usan Microsoft Edge, ya disponible en el equipo. En otr
 Si ya está ejecutándose esta aplicación en ese puerto, puedes reutilizarla estableciendo `MIMIC_TEST_REUSE_SERVER=1` al ejecutar las pruebas. Las pruebas de micrófono usan un dispositivo sintético del navegador, sin capturar el micrófono físico.
 
 Cubren configuración, transiciones inválidas, puntuación sin duplicados, referencias protegidas, desempates, audios subidos y recuperados, respaldos, recuperación por recarga, ambas rutas offline y tamaños desde 320 hasta 1440 píxeles. Las capturas quedan en `test-results/`. El estado de implementación está en `PLAN.md`; la revisión visual y las diferencias deliberadas con tasteskill, en `DESIGN-REVIEW.md`.
+
+### Compatibilidad de audio móvil
+
+El service worker devuelve respuestas parciales `206` cuando el navegador solicita fragmentos de un audio guardado. También elimina los encabezados de compresión de origen al entregar bytes ya decodificados por la caché. El reproductor establece `crossOrigin` antes de asignar la fuente. Estas medidas evitan entregar un archivo completo o encabezados incoherentes a los reproductores móviles. [Referencia sobre audio guardado y solicitudes por partes](https://developer.chrome.com/docs/workbox/serving-cached-audio-and-video).
+
+Para probar esa ruta de reproducción con pulsaciones táctiles:
+
+```sh
+npx playwright install webkit
+npm run test:mobile
+```
+
+La configuración usa WebKit con emulación de iPhone y Chromium/Edge con emulación de Android. Comprueba la respuesta por partes, la reproducción y el avance del audio con conexión y sin conexión. Es una prueba del motor y del flujo táctil; no sustituye comprobarlo en un iPhone o Android físico. Tras desplegar una corrección de audio, abre la aplicación con conexión y recarga para incorporar los archivos y el service worker nuevos; no es necesario borrar los datos del sitio.

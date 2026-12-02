@@ -3,6 +3,15 @@ Dirección: portada tipográfica cartoon, tinta #19251d, lima #e4ff58, naranja #
 
 # Plan de implementación
 
+## Corrección de audio móvil
+
+- [x] Inspeccionar la versión publicada: el servidor responde `206` a `Range: bytes=0-1`, pero el service worker devuelve `200` con todo el audio y conserva encabezados de compresión.
+- [x] Responder correctamente a solicitudes parciales desde la caché y quitar los encabezados de compresión que no describen los bytes ya decodificados.
+- [x] Configurar el reproductor en modo CORS antes de asignar la fuente de audio, manteniendo la reproducción iniciada por una pulsación.
+- [x] Verificar reproducción y progreso con WebKit/iPhone y Chromium/Android emulados, tanto online como offline; documentar los límites frente a dispositivos físicos.
+
+Verificación: las dos pruebas táctiles de motores móviles pasan con progreso del audio, respuestas `206` y reproducción sin red. También pasan las cuatro regresiones afectadas (concurso, audios/respaldo, offline y bienvenida grabada), las 18 pruebas de reglas y las 9 pruebas de servidor/audio. TypeScript, lint, build local y construcción Docker correctos. La respuesta incorrecta de la versión publicada se observó directamente en `https://mimic.foodiesmx.com/play/`. No se ha probado un teléfono físico ni se ha modificado el despliegue de Coolify desde esta sesión.
+
 ## Banco de sonidos compartido y volumen persistente
 
 La solicitud nueva amplía el alcance original: se añade un servicio pequeño de archivos y metadatos en el servidor. Los concursos, participantes, bienvenidas y audios propios siguen en IndexedDB. El frontend conserva su exportación de Next.js y su aspecto actual. El contenedor pasa a servir el frontend y el banco con Node, sin base de datos externa.

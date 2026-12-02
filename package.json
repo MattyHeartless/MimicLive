@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts && node --test tests/server/*.test.mjs",
     "test:browser": "playwright test",
+    "test:mobile": "playwright test --config playwright.mobile.config.ts",
     "preview": "node scripts/serve.mjs"
   },
   "dependencies": {

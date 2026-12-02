@@ -63,7 +63,10 @@ class AudioController {
         });
         return;
       }
-      const audio = (this.audio = new Audio(source));
+      const audio = (this.audio = new Audio());
+      // Set CORS mode before src so mobile browsers can use precached media.
+      audio.crossOrigin = "anonymous";
+      audio.preload = "auto";
       audio.onloadedmetadata = () => {
         if (this.audio === audio)
           useAudio.setState({
@@ -95,6 +98,7 @@ class AudioController {
         progress: 0,
         error: "",
       });
+      audio.src = source;
     }
     const generation = this.generation;
     if (this.prefs) this.configure(this.prefs);

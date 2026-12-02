@@ -1,5 +1,6 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { rangeResponse } from "./service-worker/range-response.mjs";
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   const lists = await Promise.all(
@@ -22,6 +23,7 @@ const hash = createHash("sha256");
 for (const file of files) hash.update(await readFile(file));
 const version = `mimic-${hash.digest("hex").slice(0, 14)}`;
 const sw = `const CACHE=${JSON.stringify(version)};const FILES=${JSON.stringify(urls)};
+const rangeResponse=${rangeResponse.toString()};
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('mimic-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('message',event=>{if(event.data==='STATUS'&&event.ports[0])event.ports[0].postMessage('READY')});
@@ -41,7 +43,7 @@ self.addEventListener('fetch',event=>{
       }catch{}
     }
     const cached=await cache.match(event.request,{ignoreSearch:true});
-    if(cached)return cached;
+    if(cached)return rangeResponse(cached,event.request.headers.get('range'));
     try{return await fetch(event.request)}catch{return new Response('Recurso no disponible sin conexión.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}})}
   }));
 });`;

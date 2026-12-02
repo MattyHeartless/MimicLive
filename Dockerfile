@@ -11,6 +11,7 @@ COPY next.config.ts next-env.d.ts tsconfig.json postcss.config.mjs ./
 COPY src ./src
 COPY public ./public
 COPY scripts/build-offline.mjs ./scripts/build-offline.mjs
+COPY scripts/service-worker ./scripts/service-worker
 
 # Next.js embeds this URL into the static sharing metadata at build time.
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:8080
