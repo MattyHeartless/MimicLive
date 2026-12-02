@@ -17,15 +17,16 @@ ARG NEXT_PUBLIC_SITE_URL=http://localhost:8080
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 RUN npm run build
 
-FROM nginx:stable-alpine AS runtime
-COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY --from=build /app/out/ /usr/share/nginx/html/
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production PORT=8080 MIMIC_HOST=0.0.0.0 BANK_DATA_DIR=/data/sounds
+COPY --from=build /app/out/ ./out/
+COPY server ./server/
+RUN mkdir -p /data/sounds && chown -R node:node /data
 
-USER nginx
+USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/play/ || exit 1
 
-# This static setup doesn't need the image's root-only configuration scripts.
-ENTRYPOINT ["nginx"]
-CMD ["-g", "daemon off;"]
+CMD ["node", "server/index.mjs"]

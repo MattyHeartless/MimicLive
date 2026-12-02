@@ -11,4 +11,5 @@ playwright-report/
 !.env.example
 *.log
 backups/
+.data/
 mimic-live-respaldo-*.json

@@ -18,13 +18,15 @@ npm run build
 npm start
 ```
 
-Abre **http://127.0.0.1:4317**. Se utiliza este puerto porque el 3000 ya estaba ocupado en el equipo de desarrollo. El servidor de vista previa únicamente entrega los archivos estáticos de `out/`: no hay backend ni API. Puedes servir esa carpeta con cualquier servidor estático, conservando las rutas `/`, `/play/` y `/sw.js`. No abras `index.html` mediante `file://`.
+Abre **http://127.0.0.1:4317**. El servidor Node entrega la exportación de `out/` y la API del banco compartido. Sus archivos y catálogo se guardan por defecto en `.data/sounds/`; esa carpeta se excluye de Git. No abras `index.html` mediante `file://`.
 
-Las dos pantallas son `/` (portada) y `/play/` (concurso y administración). No se requieren cuentas ni servicios externos. Fuentes, iconos y audios incluidos se sirven localmente.
+Las dos pantallas principales son `/` (portada) y `/play/` (concurso). La vista especial `/banco/` administra los sonidos compartidos. No se requieren cuentas ni servicios externos. Fuentes, iconos y audios incluidos se sirven desde la aplicación.
+
+Para desarrollar con recarga automática, ejecuta `npm run dev:bank` en otra terminal además de `npm run dev`. Next.js enviará las peticiones del banco al servicio local del puerto 4318. `npm start` sirve ambos desde el mismo puerto y no necesita ese proceso adicional.
 
 ## Desplegar con Docker
 
-El Dockerfile compila con Node y copia la exportación estática a una imagen de Nginx. El contenedor final no incluye Node, dependencias de desarrollo ni datos de participantes. Sirve la aplicación en el puerto **8080**, con un usuario sin privilegios de administrador y una comprobación de disponibilidad.
+El Dockerfile compila Next.js y entrega una imagen de Node que sirve la aplicación y el banco en el puerto **8080**. El contenedor final no instala dependencias de producción adicionales, se ejecuta con el usuario `node` y tiene una comprobación de disponibilidad. Los audios compartidos y su catálogo se guardan en **`/data/sounds/`**; monta un volumen en **`/data`** para conservarlos.
 
 Con Docker Compose:
 
@@ -44,7 +46,7 @@ También puedes usar Docker directamente:
 
 ```sh
 docker build -t mimic-live:local .
-docker run -d --name mimic-live --restart unless-stopped -p 8080:8080 mimic-live:local
+docker run -d --name mimic-live --restart unless-stopped -p 8080:8080 -v mimic-sounds:/data mimic-live:local
 ```
 
 Para un dominio propio, configura su dirección al construir la imagen:
@@ -57,14 +59,35 @@ Con Compose puedes definir `NEXT_PUBLIC_SITE_URL` en el entorno o en un archivo 
 
 En un servidor, dirige tu dominio al puerto del contenedor mediante un proxy o plataforma que termine **HTTPS**. HTTPS es necesario para grabar con el micrófono y preparar el modo offline fuera de localhost. El contenedor entrega HTTP; el certificado se configura en esa plataforma o proxy.
 
-Los participantes, los concursos y los audios siguen guardándose en el navegador de cada dispositivo. El contenedor no necesita volúmenes ni recibe esos datos. Antes de pasar de la dirección local a otro dominio, puerto o protocolo, exporta un respaldo y luego impórtalo en la nueva dirección.
+Compose ya monta el volumen `mimic-sounds` en `/data`. Su nombre real puede tener el prefijo del proyecto de Compose. Los participantes, concursos, bienvenidas grabadas y audios personales siguen en el navegador; el servidor recibe únicamente lo que se carga en `/banco/`. Antes de cambiar de dominio, puerto o protocolo, exporta el respaldo local y luego impórtalo en la dirección nueva.
 
-Nginx comprueba las pantallas al recargar y evita guardar una versión antigua de `sw.js`. Los recursos con nombres versionados pueden conservarse en caché. Al publicar cambios usa `docker compose up -d --build`; el modo offline se preparará de nuevo al abrir la versión actual.
+El servidor evita guardar una versión antigua de `sw.js`. Los recursos con nombres versionados pueden conservarse en caché. Al publicar cambios usa `docker compose up -d --build`: mientras conserves el volumen, los audios del banco permanecen disponibles. `docker compose down` conserva el volumen; `docker compose down -v` lo elimina y borra el banco.
+
+### Volumen en Coolify
+
+Conserva **Build Pack: Dockerfile**, la rama `main`, el Dockerfile en la raíz y **Ports Exposes: 8080**. En **Persistent Storage → Add → Volume Mount** configura:
+
+| Campo               | Valor                                         |
+| ------------------- | --------------------------------------------- |
+| Storage Name / Name | `mimic-sounds`                                |
+| Destination Path    | `/data`                                       |
+| Source Path         | Vacío para un volumen administrado por Docker |
+| Solo lectura        | Desactivado                                   |
+
+Guarda el volumen antes de volver a desplegar. `BANK_DATA_DIR=/data/sounds` ya viene configurada en la imagen; si la cambias, su valor es de **runtime** y debe quedar dentro del volumen. `NEXT_PUBLIC_SITE_URL` sigue siendo una variable de **build**. Si utilizas Compose en Coolify, el volumen se declara en `compose.yaml` en lugar del editor de montajes. [Configuración de almacenamiento de Coolify](https://coolify.io/docs/applications/configuration/persistent-storage).
+
+Los volúmenes nuevos funcionan con el usuario `node` de la imagen. Si conectas una carpeta existente del servidor, su propietario debe permitir escritura al UID/GID `1000:1000`. No hace falta montar el código, `public/`, `out/` ni `/app`.
+
+Después del despliegue, abre `https://tu-dominio/banco/` para cargar el catálogo. El banco es administrable por cualquiera que abra esa vista, como se solicitó: no hay clave, cuentas ni roles.
+
+### Respaldar el banco del servidor
+
+El respaldo JSON de la aplicación conserva las copias que un usuario guardó en su dispositivo; no respalda todo el banco central. Para recuperar el catálogo completo, respalda el volumen `/data` con Coolify. Detén temporalmente las cargas mientras tomas la copia y conserva tanto `sounds/catalog.json` como los archivos de audio. El volumen permite reemplazar contenedores, pero no sustituye ese respaldo.
 
 ## Dirigir un concurso
 
 1. En **Participantes**, registra nombres y colores. Puedes elegir un archivo de bienvenida o grabarlo con el micrófono del dispositivo. Los cuatro personajes iniciales son ficticios.
-2. En **Sonidos**, carga uno o varios MP3, WAV, OGG o M4A compatibles con el navegador, de hasta 50 MB cada uno. Puedes cambiar su nombre y categoría, buscar y escuchar una vista previa.
+2. En **Sonidos → Mis sonidos**, carga tus propios MP3, WAV, OGG o M4A compatibles con el navegador, de hasta 50 MB cada uno. Para usar el catálogo central, abre **Banco compartido** y pulsa **Agregar para jugar** en cada audio que quieras usar. Se descarga una copia local y aparece en Mis sonidos y en la preparación de concursos.
 3. En **Concursos**, crea uno o abre el borrador de demostración. Selecciona participantes, cambia su orden, elige las rondas y sus sonidos. Puedes mezclarlos y elegir un subconjunto de personas por ronda. Los sonidos no se repiten salvo autorización explícita.
 4. Revisa el resumen y empieza. Desde ese momento se fijan participantes, sonidos y rondas. La presentación puede omitirse; los audios no se reproducen al recargar.
 5. Escucha el reto y comienza los turnos. Puedes regresar al turno anterior, repetir el audio o finalizar las imitaciones para votar.
@@ -87,7 +110,15 @@ La biblioteca inicial usa cinco WAV sintéticos originales, generados mediante `
 
 Para incluir otro reto, coloca el archivo en `public/audio/sounds/` y agrega una entrada en `src/config/sounds.ts`, con un identificador estable, nombre, categoría, duración en segundos y `sourcePath`. El manifiesto es explícito: el navegador no enumera carpetas. Después vuelve a compilar. Las entradas nuevas del manifiesto se incorporan al abrir la aplicación; los sonidos que eliminaste desde la interfaz no reaparecen. Conserva los identificadores y archivos anteriores si todavía se usan en concursos guardados. Para vincular una bienvenida incluida puedes usar su archivo desde la interfaz, o registrar el sonido y asignar su identificador a `welcomeAudioId` en los datos iniciales. `victorySound` y `championSound`, en el mismo manifiesto, configuran las celebraciones; si el archivo falla el juego continúa.
 
-Los audios subidos desde la interfaz se guardan como Blob en IndexedDB. No se escriben en `public/` y no se envían a internet. Su compatibilidad depende del navegador y del códec real del archivo, especialmente en M4A.
+Los audios de **Mis sonidos** se guardan como Blob en IndexedDB y no se envían al servidor. Lo que se sube en **`/banco/`** sí se envía al servidor y queda en el volumen compartido. Su compatibilidad depende del navegador y del códec real del archivo, especialmente en M4A.
+
+## Administrar el banco compartido
+
+Abre **`/banco/`**, también accesible desde **Sonidos → Banco compartido → Administrar banco**. Puedes subir varios audios, reproducirlos, buscar por nombre, cambiar nombres y categorías o retirar entradas. Cada archivo puede ocupar hasta 50 MB. La carga múltiple informa cuántos archivos se compartieron y cuáles fallaron; los que ya se guardaron se conservan.
+
+Al retirar un sonido desaparece del catálogo público. Se conserva su archivo en el volumen y las copias que cada persona haya descargado siguen funcionando. No se reutilizan identificadores ni se sobrescriben archivos de audio. Los cambios de nombre y categoría en el catálogo no cambian las copias locales existentes.
+
+Los audios elegidos con **Agregar para jugar** se guardan íntegros en el dispositivo: pueden usarse en concursos sin conexión y se incluyen en sus respaldos. Las vistas previas del banco necesitan conexión; para jugar offline agrega primero los sonidos que vayas a usar. No se descarga todo el banco automáticamente.
 
 El controlador central detiene la reproducción anterior antes de iniciar otra, libera las URLs temporales y muestra errores de reproducción. En **Ajustes** puedes controlar el volumen general, el de retos, el de bienvenidas y el de efectos, o silenciar las celebraciones.
 
@@ -103,7 +134,7 @@ La captura requiere HTTPS o localhost y autorización del navegador ([documentac
 
 Abre el botón de **Ajustes y respaldos** en la esquina superior derecha:
 
-- **Exportar respaldo** descarga un JSON versionado con participantes, concursos, preferencias y los bytes de todos los audios subidos.
+- **Exportar respaldo** descarga un JSON versionado con participantes, concursos, preferencias, audios propios y las copias descargadas del banco. No incluye las entradas centrales que no descargaste.
 - **Importar respaldo** valida la estructura, las referencias y los resultados antes de mostrar una confirmación. La importación reemplaza los datos actuales; exporta primero si quieres conservarlos. Si la validación o el guardado falla, se conserva el estado anterior.
 - **Solicitar que el navegador conserve los datos** pide almacenamiento persistente cuando está disponible. El navegador decide si lo concede.
 
@@ -113,7 +144,7 @@ No se pueden eliminar participantes o audios que tengan referencias en un concur
 
 ## Sin conexión
 
-El soporte offline se genera con `npm run build`; está deshabilitado durante el desarrollo. Abre `/play/` con conexión y espera **Listo sin conexión** en la cabecera. El service worker ya habrá guardado las dos pantallas, JavaScript, CSS, fuentes y los audios incluidos. Después puedes desconectarte y recargar. Los archivos subidos permanecen en IndexedDB.
+El soporte offline se genera con `npm run build`; está deshabilitado durante el desarrollo. Abre `/play/` con conexión y espera **Listo sin conexión** en la cabecera. El service worker guarda las pantallas, JavaScript, CSS, fuentes y los audios incluidos. Después puedes desconectarte y recargar. Los archivos propios y los audios descargados del banco permanecen en IndexedDB. Consultar o administrar el banco central requiere conexión.
 
 El service worker requiere HTTPS o una dirección local de confianza, como `127.0.0.1`. La aplicación puede ejecutarse desconectada usando el servidor local, o conservarse como sitio instalado si el navegador ofrece esa opción. La preparación offline no equivale a un respaldo: el navegador puede borrar su caché o almacenamiento si no lo conserva.
 
@@ -130,7 +161,7 @@ src/app/                    Rutas, metadatos y estilos
 src/config/                 Marca, colores y manifiesto de sonidos
 src/types/                  Modelos del concurso
 src/features/participants/  Participantes y bienvenida
-src/features/sounds/        Biblioteca y cargas locales
+src/features/sounds/        Biblioteca local, banco y administración compartida
 src/features/contests/      Preparación, historial y reglas puras
 src/features/game/          Escenario operativo y atajos
 src/features/tiebreakers/   Catálogo presencial
@@ -140,8 +171,10 @@ src/lib/audio/              Controlador único de HTML Audio
 src/lib/storage/            IndexedDB con Dexie
 src/lib/backup/             Exportación e importación validadas
 src/stores/                 Estado con Zustand
-tests/                     Reglas e integración en navegador
-scripts/                   Audios, caché offline y servidor estático
+server/                    Servicio de archivos y banco compartido en disco
+tests/                     Reglas, API HTTP e integración en navegador
+scripts/                   Audios, caché offline y arranque compatible
+docs/                      Contrato del banco compartido
 ```
 
 La marca visible está centralizada en `src/config/app.ts`. Si cambias la identidad, actualiza también el icono, la imagen de compartir y `public/manifest.webmanifest`. Los metadatos de compartir usan una dirección local provisional hasta definir un dominio propio; puedes establecer `NEXT_PUBLIC_SITE_URL` antes de compilar.
@@ -158,7 +191,7 @@ npm run build
 npm run test:browser
 ```
 
-Las pruebas de navegador usan Microsoft Edge, ya disponible en el equipo. En otro sistema cambia `channel: 'msedge'` en `playwright.config.ts` por un navegador instalado, o instala Chromium con Playwright y elimina esa opción. Las pruebas inician su propio servidor estático en el puerto 4317; ciérralo antes si estás usando `npm start`.
+Las pruebas de navegador usan Microsoft Edge, ya disponible en el equipo. En otro sistema cambia `channel: 'msedge'` en `playwright.config.ts` por un navegador instalado, o instala Chromium con Playwright y elimina esa opción. Las pruebas inician el servidor de la aplicación en el puerto 4317; ciérralo antes si estás usando `npm start`. Para usar otro servidor ya iniciado, define `MIMIC_TEST_BASE_URL`, por ejemplo `http://127.0.0.1:18080` para comprobar un contenedor.
 
 Si ya está ejecutándose esta aplicación en ese puerto, puedes reutilizarla estableciendo `MIMIC_TEST_REUSE_SERVER=1` al ejecutar las pruebas. Las pruebas de micrófono usan un dispositivo sintético del navegador, sin capturar el micrófono físico.
 

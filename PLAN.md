@@ -3,6 +3,20 @@ Dirección: portada tipográfica cartoon, tinta #19251d, lima #e4ff58, naranja #
 
 # Plan de implementación
 
+## Banco de sonidos compartido y volumen persistente
+
+La solicitud nueva amplía el alcance original: se añade un servicio pequeño de archivos y metadatos en el servidor. Los concursos, participantes, bienvenidas y audios propios siguen en IndexedDB. El frontend conserva su exportación de Next.js y su aspecto actual. El contenedor pasa a servir el frontend y el banco con Node, sin base de datos externa.
+
+- [x] Definir contrato del banco y persistencia en disco con escrituras atómicas, límites de tamaño y archivos identificados por UUID.
+- [x] Agregar una vista `/banco/` para administrar el catálogo compartido y conservar archivos retirados para no romper referencias.
+- [x] Mostrar el banco en Sonidos y permitir agregar audios a la biblioteca local para jugar y usarlos sin conexión.
+- [x] Conservar las cargas personales, las grabaciones y los respaldos con sus archivos.
+- [x] Configurar Docker, Compose y Coolify con un volumen en `/data`; el servicio escucha en el mismo puerto 8080.
+- [x] Comprobar administración sin clave (elección del usuario), cargas inválidas, rangos de audio y persistencia al recrear el contenedor.
+- [x] Ejecutar TypeScript, lint, pruebas de reglas, API y navegador; actualizar documentación y subir el cambio al repositorio.
+
+Validación: TypeScript, lint y build correctos; 18 pruebas de reglas/respaldo, 6 de API/almacenamiento y 16 de navegador aprobadas. Imagen Docker construida y probada con volumen: un audio y su catálogo se conservaron al eliminar y recrear el contenedor. Las cargas personales no se publican; las copias del banco funcionan offline. El servicio local se actualizó en el puerto 4317. La configuración de Coolify está documentada en README; no se modificó la instancia remota de Coolify.
+
 ## Despliegue con Docker
 
 - [x] Preparar una imagen en dos etapas: compilación con Node y servicio de archivos estáticos con Nginx en el puerto 8080.
@@ -32,7 +46,7 @@ Verificación del ajuste: TypeScript, lint y build aprobados; las 17 pruebas de 
 
 ## Decisiones de arquitectura
 
-- Next.js App Router, React, TypeScript y Tailwind. Exportación estática: solo `/` y `/play`, sin API ni backend.
+- Next.js App Router, React, TypeScript y Tailwind. Exportación del frontend con `/`, `/play` y `/banco`. El servicio Node conserva el banco en el volumen; el motor del concurso sigue ejecutándose en el cliente.
 - Modelos y reglas puras separados de los componentes; máquina de estados explícita y transiciones comprobadas.
 - Zustand mantiene el estado operativo; Dexie guarda una instantánea atómica de participantes, biblioteca, concursos y preferencias. Los archivos se conservan como Blob en IndexedDB.
 - Un controlador HTML Audio evita superposiciones y libera URLs temporales. Audio del proyecto registrado en un manifiesto; cinco WAV sintéticos locales incluidos para demostrar todo el flujo sin archivos ausentes.

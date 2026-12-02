@@ -17,7 +17,7 @@ const files = (await walk("out")).filter(
     !f.endsWith("sw.js"),
 );
 const urls = files.map((f) => `/${f.slice(4)}`);
-urls.push("/", "/play/");
+urls.push("/", "/play/", "/banco/");
 const hash = createHash("sha256");
 for (const file of files) hash.update(await readFile(file));
 const version = `mimic-${hash.digest("hex").slice(0, 14)}`;

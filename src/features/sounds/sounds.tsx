@@ -12,6 +12,7 @@ import {
   formatTime,
 } from "@/components/ui/shared";
 import type { Sound } from "@/types/domain";
+import { SharedBank } from "./shared-bank";
 export function Sounds() {
   const data = useApp((s) => s.data)!;
   const commit = useApp((s) => s.commit);
@@ -22,6 +23,7 @@ export function Sounds() {
   const [upload, setUpload] = useState(false);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
+  const [source, setSource] = useState<"local" | "bank">("local");
   const library = data.sounds.filter(
     (s) => !s.purpose || s.purpose === "sound",
   );
@@ -41,68 +43,104 @@ export function Sounds() {
           <h1>
             Banco de ruidos<span className="orange-text">.</span>
           </h1>
-          <p>De un simple «bip» a una ovación.</p>
+          <p>Elige sonidos compartidos o trae los tuyos.</p>
         </div>
         <button className="btn" onClick={() => setUpload(true)}>
           <Upload size={20} /> Cargar sonidos
         </button>
       </div>
-      <div className="filters">
-        <label className="search">
-          <Search size={20} />
-          <span className="sr-only">Buscar sonidos</span>
-          <input
-            placeholder="Encuentra ese sonido…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label className="filter-select">
-          <span className="sr-only">Filtrar por categoría</span>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">Todas las categorías</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
+      <div
+        className="sound-source-tabs"
+        role="group"
+        aria-label="Origen de los sonidos"
+      >
+        <button
+          className={source === "local" ? "btn" : "btn secondary"}
+          aria-pressed={source === "local"}
+          onClick={() => {
+            audio.stop();
+            setSource("local");
+          }}
+        >
+          Mis sonidos
+        </button>
+        <button
+          className={source === "bank" ? "btn" : "btn secondary"}
+          aria-pressed={source === "bank"}
+          onClick={() => {
+            audio.stop();
+            setSource("bank");
+          }}
+        >
+          Banco compartido
+        </button>
+      </div>
+      {source === "bank" ? (
+        <SharedBank />
+      ) : (
+        <>
+          <div className="filters">
+            <label className="search">
+              <Search size={20} />
+              <span className="sr-only">Buscar sonidos</span>
+              <input
+                placeholder="Encuentra ese sonido…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <label className="filter-select">
+              <span className="sr-only">Filtrar por categoría</span>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">Todas las categorías</option>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="sound-list">
+            {sounds.map((s, i) => (
+              <article className="sound-row" key={s.id}>
+                <span className="sound-number">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <Player sound={s} compact />
+                <span className="tag">{s.category || "Sin categoría"}</span>
+                <span className="sound-meta">
+                  {formatTime(s.duration)} ·{" "}
+                  {s.sourceType === "bundled"
+                    ? "Incluido"
+                    : s.sourceType === "shared"
+                      ? "Del banco · guardado aquí"
+                      : "Local"}
+                </span>
+                <button
+                  className="icon-btn"
+                  aria-label={`Editar ${s.name}`}
+                  onClick={() => setEdit(s)}
+                >
+                  <Pencil size={18} />
+                </button>
+                <button
+                  className="icon-btn"
+                  aria-label={`Eliminar ${s.name}`}
+                  onClick={() => setRemove(s)}
+                >
+                  <Trash2 size={18} />
+                </button>
+              </article>
             ))}
-          </select>
-        </label>
-      </div>
-      <div className="sound-list">
-        {sounds.map((s, i) => (
-          <article className="sound-row" key={s.id}>
-            <span className="sound-number">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <Player sound={s} compact />
-            <span className="tag">{s.category || "Sin categoría"}</span>
-            <span className="sound-meta">
-              {formatTime(s.duration)} ·{" "}
-              {s.sourceType === "bundled" ? "Incluido" : "Local"}
-            </span>
-            <button
-              className="icon-btn"
-              aria-label={`Editar ${s.name}`}
-              onClick={() => setEdit(s)}
-            >
-              <Pencil size={18} />
-            </button>
-            <button
-              className="icon-btn"
-              aria-label={`Eliminar ${s.name}`}
-              onClick={() => setRemove(s)}
-            >
-              <Trash2 size={18} />
-            </button>
-          </article>
-        ))}
-      </div>
-      {!sounds.length && (
-        <Empty title="Un silencio sospechoso">
-          <p>Carga un sonido o cambia los filtros.</p>
-        </Empty>
+          </div>
+          {!sounds.length && (
+            <Empty title="Un silencio sospechoso">
+              <p>Carga un sonido o cambia los filtros.</p>
+            </Empty>
+          )}
+        </>
       )}
       {upload && (
         <Modal

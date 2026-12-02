@@ -22,7 +22,7 @@ export interface Sound {
   name: string;
   category?: string;
   duration: number;
-  sourceType: "bundled" | "uploaded";
+  sourceType: "bundled" | "uploaded" | "shared";
   sourcePath?: string;
   audioBlob?: Blob;
   purpose?: "sound" | "welcome" | "sfx";

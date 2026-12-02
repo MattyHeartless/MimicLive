@@ -20,8 +20,11 @@ import { importBackup } from "../src/lib/backup/backup";
 import { games, suggestGame } from "../src/features/tiebreakers/catalog";
 import type { Snapshot, Contest } from "../src/types/domain";
 import { syncBundled } from "../src/lib/storage/db";
-test('un respaldo que no se puede leer explica cómo corregirlo', async () => {
-  await assert.rejects(importBackup(new File(['esto no es JSON'], 'bad.json')), /Elige un archivo JSON/);
+test("un respaldo que no se puede leer explica cómo corregirlo", async () => {
+  await assert.rejects(
+    importBackup(new File(["esto no es JSON"], "bad.json")),
+    /Elige un archivo JSON/,
+  );
 });
 function fixture(rounds = 2) {
   const data: Snapshot = {
@@ -257,5 +260,35 @@ test("el respaldo incluye los bytes del audio y rechaza rutas externas", async (
   } as (typeof raw.sounds)[0];
   await assert.rejects(
     importBackup(new File([JSON.stringify(raw)], "remote.json")),
+  );
+});
+test("el respaldo conserva copias del banco sin depender del servidor", async () => {
+  const { data } = fixture();
+  const sound = {
+    id: "bank-11111111-1111-1111-1111-111111111111",
+    name: "Compartido",
+    duration: 2,
+    sourceType: "shared",
+    purpose: "sound",
+    sourcePath: "/api/bank/bank-11111111-1111-1111-1111-111111111111/audio",
+    createdAt: 0,
+    audioData: "data:audio/wav;base64,AQIDBA==",
+  };
+  const restored = await importBackup(
+    new File(
+      [JSON.stringify({ ...data, sounds: [...data.sounds, sound] })],
+      "bank.json",
+    ),
+  );
+  assert.equal(restored.sounds.at(-1)?.sourceType, "shared");
+  assert.equal(restored.sounds.at(-1)?.audioBlob?.size, 4);
+  sound.sourcePath = "https://otro-sitio.example/archivo.wav";
+  await assert.rejects(
+    importBackup(
+      new File(
+        [JSON.stringify({ ...data, sounds: [...data.sounds, sound] })],
+        "bad.json",
+      ),
+    ),
   );
 });

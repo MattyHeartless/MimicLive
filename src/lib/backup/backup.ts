@@ -50,7 +50,9 @@ export async function importBackup(file: File): Promise<Snapshot> {
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    throw new Error("No se pudo leer el respaldo. Elige un archivo JSON exportado desde esta aplicación.");
+    throw new Error(
+      "No se pudo leer el respaldo. Elige un archivo JSON exportado desde esta aplicación.",
+    );
   }
   const data = parsed as Snapshot & {
     sounds: (Sound & { audioData?: string })[];
@@ -86,7 +88,12 @@ export async function importBackup(file: File): Promise<Snapshot> {
       s.purpose === undefined ||
         ["sound", "welcome", "sfx"].includes(s.purpose),
     );
-    if (s.sourceType === "uploaded") {
+    if (s.sourceType === "uploaded" || s.sourceType === "shared") {
+      if (s.sourceType === "shared")
+        assert(
+          typeof s.sourcePath === "string" &&
+            /^\/api\/bank\/bank-[0-9a-f-]+\/audio$/.test(s.sourcePath),
+        );
       assert(
         typeof s.audioData === "string" &&
           /^data:(audio\/[\w.+-]+|application\/octet-stream)?;base64,[A-Za-z\d+/=]+$/.test(

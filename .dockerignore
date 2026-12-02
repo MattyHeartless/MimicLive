@@ -19,6 +19,7 @@ tests
 *.gz
 mimic-live-respaldo-*.json
 backups
+.data
 README.md
 PLAN.md
 DESIGN-REVIEW.md

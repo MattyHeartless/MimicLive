@@ -3294,3 +3294,113 @@ kbd {
     width: 100%;
   }
 }
+
+/* Shared sound library and its dedicated management view. */
+.sound-source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.bank-explainer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #edf3dd;
+}
+.bank-explainer h2 {
+  font-family: "DM Sans", sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+}
+.bank-explainer p {
+  font-size: 14px;
+  max-width: 540px;
+  margin-top: 10px;
+}
+.bank-explainer .actions {
+  justify-content: flex-end;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.bank-manager-main {
+  width: min(1180px, calc(100% - 80px));
+  margin: 0 auto;
+  padding: 48px 0 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.bank-manager-main .section-heading,
+.bank-manager-main .host-note {
+  margin-bottom: 0;
+}
+.bank-manager-main .sound-row .player {
+  flex: 1;
+}
+.bank-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.bank-toolbar .search {
+  margin-bottom: 0;
+}
+.bank-sound-row .btn {
+  font-size: 13px;
+  min-width: 170px;
+}
+@media (max-width: 850px) {
+  .bank-explainer {
+    flex-direction: column;
+  }
+  .bank-explainer .actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 600px) {
+  .bank-manager-main {
+    width: calc(100% - 36px);
+    padding-top: 28px;
+  }
+  .bank-manager-main .app-header .text-btn {
+    font-size: 12px;
+  }
+  .bank-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bank-toolbar .search {
+    width: 100%;
+  }
+  .bank-sound-row {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .bank-sound-row > .player {
+    flex-basis: 100%;
+  }
+  .bank-sound-row > .btn {
+    width: 100%;
+  }
+  .bank-explainer {
+    padding: 18px;
+  }
+  .bank-explainer .actions {
+    width: 100%;
+  }
+  .bank-explainer .actions > .btn {
+    width: 100%;
+  }
+  .bank-manager-main .section-heading > .file-label {
+    width: 100%;
+  }
+}

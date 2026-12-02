@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
+    "dev:bank": "node server/dev.mjs",
     "build": "next build && node scripts/build-offline.mjs",
     "start": "node scripts/serve.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts && node --test tests/server/*.test.mjs",
     "test:browser": "playwright test",
     "preview": "node scripts/serve.mjs"
   },
